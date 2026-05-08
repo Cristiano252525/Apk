@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Editor Pro</title>
+    <style>
+        :root { --green: #00ff88; --dark: #0a0a0a; --card: #161616; }
+        body { font-family: sans-serif; background: var(--dark); color: white; margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 500px; background: var(--card); border-radius: 20px; padding: 20px; box-sizing: border-box; }
+        h2 { text-align: center; color: var(--green); font-size: 20px; margin-top: 0; }
+
+        /* GRID */
+        .preset-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+        .preset-btn { background: #222; border: 1px solid #444; color: white; padding: 8px; border-radius: 8px; font-size: 10px; cursor: pointer; }
+        .preset-btn.active { border-color: var(--green); color: var(--green); background: #00ff8811; }
+
+        /* CANVAS */
+        #canvasBox { width: 100%; background: #000; border-radius: 15px; overflow: hidden; margin-bottom: 15px; border: 1px solid #333; touch-action: none; position: relative; }
+        canvas { width: 100%; height: auto; display: block; }
+
+        /* TABS */
+        .tab-nav { display: flex; gap: 5px; margin-bottom: 15px; border-bottom: 1px solid #333; overflow-x: auto; }
+        .tab-btn { background: none; border: none; color: #888; padding: 10px; cursor: pointer; font-weight: bold; font-size: 12px; white-space: nowrap; }
+        .tab-btn.active { color: var(--green); border-bottom: 2px solid var(--green); }
+        .control-section { display: none; }
+        .control-section.active { display: block; }
+
+        /* INPUTS */
+        .group { background: #1e1e1e; padding: 15px; border-radius: 12px; margin-bottom: 10px; }
+        label { font-size: 10px; color: var(--green); text-transform: uppercase; display: block; margin-bottom: 5px; }
+        textarea, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #252525; color: white; margin-bottom: 10px; box-sizing: border-box; font-size: 14px; }
+        input[type="range"] { width: 100%; accent-color: var(--green); margin: 10px 0; }
+        input[type="color"] { width: 100%; height: 35px; border: none; background: none; cursor: pointer; }
+
+        .btn-save { background: var(--green); color: black; width: 100%; padding: 15px; border: none; border-radius: 12px; font-weight: bold; font-size: 16px; cursor: pointer; }
+
+        /* MODAL */
+        #saveModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        #saveModal img { max-width: 100%; max-height: 60vh; border-radius: 10px; border: 2px solid var(--green); }
+        .modal-text { color: white; text-align: center; margin: 15px 0; font-size: 14px; }
+        .btn-close { background: #ff4444; color: white; padding: 12px 30px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Pacifico&family=Anton&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="container">
+    <h2>EDITOR PRO</h2>
+
+    <div class="preset-grid">
+        <button class="preset-btn active" onclick="setPreset(1080,1080,this)">1:1 POST</button>
+        <button class="preset-btn" onclick="setPreset(1080,1350,this)">4:5 FEED</button>
+        <button class="preset-btn" onclick="setPreset(1080,1920,this)">9:16 STORY</button>
+    </div>
+
+    <input type="file" id="upload" accept="image/*" style="margin-bottom: 10px;">
+
+    <div id="canvasBox">
+        <canvas id="mainCanvas"></canvas>
+    </div>
+
+    <div class="tab-nav">
+        <button class="tab-btn active" onclick="showTab(0)">TEXTO</button>
+        <button class="tab-btn" onclick="showTab(1)">ESTILO</button>
+        <button class="tab-btn" onclick="showTab(2)">POSIÇÃO</button>
+        <button class="tab-btn" onclick="showTab(3)">FUNDO</button>
+    </div>
+
+    <div id="tab0" class="control-section active">
+        <div class="group">
+            <label>Conteúdo</label>
+            <textarea id="tInput">MANDRAKE&#10;MARRENTO</textarea>
+            <label>Fonte</label>
+            <select id="tFont">
+                <option value="Anton">Anton</option>
+                <option value="'Bebas Neue'">Bebas</option>
+                <option value="'Pacifico'">Pacifico</option>
+            </select>
+            <label>Tamanho</label>
+            <input type="range" id="tSize" min="20" max="500" value="80">
+        </div>
+    </div>
+
+    <div id="tab1" class="control-section">
+        <div class="group">
+            <label>Cor do Texto</label>
+            <input type="color" id="tColor" value="#00ff88">
+            <label>Brilho/Sombra</label>
+            <input type="range" id="sBlur" min="0" max="100" value="20">
+            <label>Cor Sombra</label>
+            <input type="color" id="shadowColor" value="#000000">
+        </div>
+    </div>
+
+    <div id="tab2" class="control-section">
+        <div class="group">
+            <label>Posição X</label>
+            <input type="range" id="pX" min="0" max="1080" value="540">
+            <label>Posição Y</label>
+            <input type="range" id="pY" min="0" max="1080" value="540">
+            <label>Rotação (-50 a 50)</label>
+            <input type="range" id="tRotation" min="-50" max="50" value="0">
+        </div>
+    </div>
+
+    <div id="tab3" class="control-section">
+        <div class="group">
+            <label>Brilho Imagem</label>
+            <input type="range" id="fBright" min="0" max="200" value="100">
+            <label>Blur Imagem</label>
+            <input type="range" id="fBlur" min="0" max="20" value="0">
+        </div>
+    </div>
+
+    <button class="btn-save" onclick="openSaveModal()">CONCLUIR E SALVAR</button>
+</div>
+
+<div id="saveModal">
+    <div class="modal-text"><strong>PRONTO!</strong><br>Segure na imagem abaixo para salvar.</div>
+    <img id="resultImage" src="">
+    <br>
+    <button class="btn-close" onclick="closeSaveModal()">VOLTAR</button>
+</div>
+
+<script>
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    let imgObj = null;
+    let cw = 1080, ch = 1080;
+    let isDragging = false;
+
+    // Inicializa o canvas vazio
+    canvas.width = cw; canvas.height = ch;
+
+    function setPreset(w, h, btn) {
+        cw = w; ch = h;
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('pX').max = cw;
+        document.getElementById('pY').max = ch;
+        updateCanvas();
+    }
+
+    function showTab(n) {
+        document.querySelectorAll('.control-section').forEach((s, i) => s.classList.toggle('active', i === n));
+        document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === n));
+    }
+
+    document.getElementById('upload').onchange = (e) => {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            imgObj = new Image();
+            imgObj.onload = () => updateCanvas();
+            imgObj.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    };
+
+    function updateCanvas() {
+        if (!imgObj) {
+            ctx.fillStyle = "#222";
+            ctx.fillRect(0,0,cw,ch);
+            ctx.fillStyle = "#444";
+            ctx.font = "30px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("Suba uma foto para começar", cw/2, ch/2);
+            return;
+        }
+        canvas.width = cw; canvas.height = ch;
+
+        // Fundo
+        ctx.save();
+        ctx.filter = `brightness(${document.getElementById('fBright').value}%) blur(${document.getElementById('fBlur').value}px)`;
+        let r = Math.max(cw / imgObj.width, ch / imgObj.height);
+        ctx.drawImage(imgObj, (cw - imgObj.width*r)/2, (ch - imgObj.height*r)/2, imgObj.width*r, imgObj.height*r);
+        ctx.restore();
+
+        // Texto
+        const txt = document.getElementById('tInput').value;
+        const size = parseInt(document.getElementById('tSize').value);
+        const px = document.getElementById('pX').value;
+        const py = document.getElementById('pY').value;
+        const rot = document.getElementById('tRotation').value;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate((rot * 3.6) * Math.PI / 180);
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = document.getElementById('tColor').value;
+        ctx.font = `bold ${size}px ${document.getElementById('tFont').value}`;
+        ctx.shadowColor = document.getElementById('shadowColor').value;
+        ctx.shadowBlur = document.getElementById('sBlur').value;
+
+        ctx.strokeStyle = "rgba(0,0,0,0.8)";
+        ctx.lineWidth = size / 10;
+        const lines = txt.split('\n');
+        lines.forEach((l, i) => {
+            let y = (i - (lines.length-1)/2) * (size * 1.1);
+            ctx.strokeText(l, 0, y);
+            ctx.fillText(l, 0, y);
+        });
+        ctx.restore();
+    }
+
+    // Eventos de Input
+    document.querySelectorAll('input, select, textarea').forEach(el => {
+        el.oninput = updateCanvas;
+    });
+
+    // Touch Movimento
+    canvas.addEventListener('touchstart', (e) => { isDragging = true; }, {passive: true});
+    canvas.addEventListener('touchmove', (e) => {
+        if(!isDragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const sc = canvas.width / rect.width;
+        document.getElementById('pX').value = (e.touches[0].clientX - rect.left) * sc;
+        document.getElementById('pY').value = (e.touches[0].clientY - rect.top) * sc;
+        updateCanvas();
+    }, {passive: false});
+    window.addEventListener('touchend', () => { isDragging = false; });
+
+    // Funções de Modal
+    function openSaveModal() {
+        if(!imgObj) return alert("Selecione uma imagem!");
+        const dataUrl = canvas.toDataURL('image/png');
+        document.getElementById('resultImage').src = dataUrl;
+        document.getElementById('saveModal').style.display = 'flex';
+    }
+
+    function closeSaveModal() {
+        document.getElementById('saveModal').style.display = 'none';
+    }
+
+    // Inicializar
+    updateCanvas();
+</script>
+
+</body>
+</html>
